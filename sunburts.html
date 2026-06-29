@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Los Tilos 2026 - Tablero Dinámico Multifactorial</title>
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    <style>
+        :root {
+            --verde: #1b5e20;
+            --amarillo: #ffeb3b;
+            --fondo: #f4f4f4;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: var(--fondo);
+            color: #333;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            border-top: 6px solid var(--verde);
+            text-align: center;
+        }
+        h1 {
+            color: var(--verde);
+            margin-top: 0;
+            border-bottom: 2px solid var(--amarillo);
+            padding-bottom: 10px;
+            text-transform: uppercase;
+            font-size: 1.6em;
+        }
+        p {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        #chart-sunburst {
+            width: 100%;
+            height: 900px;
+            max-height: 95vh;
+        }
+        .footer {
+            margin-top: 15px;
+            font-size: 12px;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <h1>Análisis Multifactorial del Plantel - Los Tilos 2026</h1>
+        <p>💡 <b>Navegación Interactiva:</b> El gráfico agrupa a los jugadores por múltiples criterios en simultáneo. Hacé clic en cualquier sección interna o intermedia (ej. "Con Seleccionados" o "Perfil Físico") para profundizar el análisis de ese grupo.</p>
+        
+        <div id="chart-sunburst"></div>
+        
+        <div class="footer">
+            Club de Rugby Los Tilos • Base de Datos Unificada • Total Jugadores: <span id="total-jugadores">0</span>
+        </div>
+    </div>
+</div>
+
+<script>
+const plantel = [
+        {id:1, n:"Joaquin Briozzo", g:"F", p:"Primera Linea", w:107, a:1.80, f:2003, d:"2010", s:"-", o:"La Plata"},
+        {id:2, n:"Hipolito SanSebastian (Polo)", g:"F", p:"Primera Linea", w:103, a:1.79, f:2003, d:"2010", s:"-", o:"La Plata"},
+        {id:3, n:"Maximo Laurin", g:"F", p:"Primera Linea", w:115, a:1.80, f:2003, d:"2021", s:"URBA m17", o:"Neuquén"},
+        {id:4, n:"Juan Ignacio Blaiotta Lago (Tanque)", g:"F", p:"Segunda Linea", w:115, a:1.86, f:1999, d:"2005", s:"UAR m19", o:"La Plata"},
+        {id:5, n:"Martin Leiva (Oreja)", g:"F", p:"Segunda Linea", w:113, a:1.91, f:2002, d:"2021", s:"UROBA", o:"Gral. Villegas"},
+        {id:6, n:"Luciano Torboli (Chano)", g:"F", p:"Tercera Linea", w:98, a:1.86, f:2005, d:"2016", s:"URBA m17", o:"Italia"},
+        {id:7, n:"Eliseo Chiavassa (Calvo)", g:"F", p:"Tercera Linea", w:103, a:1.91, f:2003, d:"2018", s:"Pumas/Pampas", o:"La Plata"},
+        {id:8, n:"Felipe Bares (Felpa)", g:"F", p:"Tercera Linea", w:98, a:1.90, f:2003, d:"M10", s:"Pumitas/Pampas", o:"La Plata"},
+        {id:9, n:"Pedro Rodriguez Alcobendas (Pepe)", g:"B", p:"Medio Scrum", w:88, a:1.77, f:1998, d:"2005", s:"-", o:"La Plata"},
+        {id:10, n:"Joaquin Tuculet (Tucu)", g:"B", p:"Apertura", w:88, a:1.81, f:1989, d:"99/00", s:"Los Pumas", o:"La Plata"},
+        {id:11, n:"Martinez Salgado Gaston (Gato)", g:"B", p:"Wing", w:84, a:1.80, f:2002, d:"2005", s:"-", o:"La Plata"},
+        {id:12, n:"Tomas Fernandez (Toto)", g:"B", p:"Centro", w:98, a:1.83, f:2002, d:"2002", s:"-", o:"La Plata"},
+        {id:13, n:"Tiago Bassagaistegui", g:"B", p:"Centro", w:95, a:1.76, f:2000, d:"2018", s:"Tehuelches", o:"Trelew"},
+        {id:14, n:"Ignacio Guichon", g:"B", p:"Wing", w:86, a:1.85, f:2003, d:"2022", s:"UROBA", o:"La Plata"},
+        {id:15, n:"Bautista Santamarina", g:"B", p:"Full back", w:85, a:1.79, f:1997, d:"2001", s:"-", o:"La Plata"},
+        {id:16, n:"Manuel Puertas (Grimi)", g:"F", p:"Primera Linea", w:122, a:1.83, f:1998, d:"2006", s:"-", o:"La Plata"},
+        {id:17, n:"Facundo Maffei (Tonina)", g:"F", p:"Primera Linea", w:108, a:1.76, f:2001, d:"2008", s:"-", o:"La Plata"},
+        {id:18, n:"Bautista Gatti", g:"F", p:"Tercera Linea", w:112, a:1.87, f:1996, d:"2002", s:"-", o:"La Plata"},
+        {id:19, n:"Marcos Albina", g:"B", p:"Medio Scrum", w:76, a:1.74, f:2002, d:"2006", s:"URBA m18", o:"La Plata"},
+        {id:20, n:"Matias Cordero (Cachorro)", g:"B", p:"Apertura", w:91, a:1.81, f:2005, d:"2012", s:"Pumitas", o:"La Plata"},
+        {id:21, n:"Cosme Carruccio", g:"F", p:"Primera Linea", w:99, a:1.80, f:2002, d:"2021", s:"UROBA", o:"Azul"},
+        {id:22, n:"Alfonso López", g:"B", p:"Centro", w:96, a:1.88, f:2003, d:"2019", s:"-", o:"La Plata"},
+        {id:23, n:"Joaquín Coria", g:"F", p:"Tercera Linea", w:102, a:1.80, f:1997, d:"2004", s:"URBA", o:"La Plata"},
+        {id:24, n:"Elio Basualdo", g:"F", p:"Primera Linea", w:124, a:1.79, f:2001, d:"2010", s:"URBA m17", o:"La Plata"},
+        {id:25, n:"Adriel Armenti (Ruso)", g:"F", p:"Primera Linea", w:125, a:1.84, f:1999, d:"2008", s:"-", o:"La Plata"},
+        {id:26, n:"Juan Pedro Cordero (Negro)", g:"F", p:"Tercera Linea", w:104, a:1.84, f:2004, d:"2013", s:"-", o:"La Plata"},
+        {id:27, n:"Juan Dubarry", g:"B", p:"Centro", w:83, a:1.78, f:2002, d:"2006", s:"-", o:"La Plata"},
+        {id:28, n:"Andres Rubio (Ito)", g:"B", p:"Wing", w:84, a:1.68, f:1997, d:"2008", s:"-", o:"La Plata"},
+        {id:29, n:"Nicolas Fernandez Vega", g:"B", p:"Wing", w:87, a:1.83, f:1992, d:"10", s:"7s MdP", o:"Tandil"},
+        {id:30, n:"Isidro Cortez (Ichu)", g:"B", p:"Full back", w:88, a:1.85, f:2005, d:"2010", s:"-", o:"La Plata"},
+        {id:31, n:"Gianluca Broglia", g:"F", p:"Segunda Linea", w:116, a:1.94, f:1998, d:"2010", s:"-", o:"La Plata"},
+        {id:32, n:"Federico Castilla", g:"F", p:"Tercera Linea", w:98, a:1.84, f:1984, d:"1989", s:"URBA", o:"La Plata"},
+        {id:33, n:"Pedro Capoccetti (Capocha)", g:"F", p:"Tercera Linea", w:96, a:1.86, f:2003, d:"2010", s:"-", o:"La Plata"},
+        {id:34, n:"Tomas Varde (Toto)", g:"B", p:"Medio Scrum", w:75, a:1.70, f:2005, d:"2015", s:"URBA m17", o:"CABA"},
+        {id:35, n:"Pablo Durante", g:"F", p:"Segunda Linea", w:100, a:1.85, f:2003, d:"2013", s:"-", o:"La Plata"},
+        {id:36, n:"Bautista Raimundi", g:"B", p:"Centro", w:97, a:1.80, f:2000, d:"2016", s:"-", o:"La Plata"},
+        {id:37, n:"Leiger Miguel (Negro)", g:"F", p:"Primera Linea", w:104, a:1.78, f:1997, d:"2008", s:"URBA", o:"La Plata"},
+        {id:38, n:"Juan AmanddeMendieta (Yampi)", g:"B", p:"Wing", w:90, a:1.80, f:2002, d:"2022", s:"MdP", o:"Tandil"},
+        {id:39, n:"Nicolas Graf", g:"F", p:"Primera Linea", w:110, a:1.83, f:2003, d:"2010", s:"UAR", o:"La Plata"},
+        {id:40, n:"Valentin Ceraci (Valenta)", g:"F", p:"Primera Linea", w:132, a:1.83, f:2000, d:"2009", s:"-", o:"La Plata"},
+        {id:41, n:"Tomas Tarzian (Tarzo)", g:"F", p:"Tercera Linea", w:93, a:1.80, f:1997, d:"2002", s:"-", o:"La Plata"},
+        {id:42, n:"Valentino Cortopasso (Tino)", g:"F", p:"Primera Linea", w:96, a:1.81, f:2004, d:"2020", s:"-", o:"La Plata"},
+        {id:43, n:"Alain Guillon (Francés)", g:"F", p:"Tercera Linea", w:80, a:1.69, f:2001, d:"2022", s:"-", o:"El Palomar"},
+        {id:44, n:"Mateo Madrussan", g:"F", p:"Segunda Linea", w:100, a:1.92, f:2003, d:"2022", s:"-", o:"Azul"},
+        {id:45, n:"Dante Colli", g:"B", p:"Medio Scrum", w:76, a:1.76, f:2003, d:"211", s:"-", o:"La Plata"},
+        {id:46, n:"Geronimo Assereto (Coca)", g:"B", p:"Apertura", w:78, a:1.78, f:1995, d:"1995", s:"URBA/Pumitas", o:"La Plata"},
+        {id:47, n:"Lisandro Picone", g:"B", p:"Wing", w:82, a:1.80, f:2002, d:"2006", s:"-", o:"La Plata"},
+        {id:48, n:"Juan Mendy", g:"B", p:"Wing", w:77, a:1.72, f:1999, d:"2003", s:"-", o:"La Plata"},
+        {id:49, n:"Mateo Fernandez Armendariz", g:"B", p:"Wing", w:91, a:1.88, f:1998, d:"La cuna", s:"-", o:"La Plata"},
+        {id:50, n:"Felipe Puertas (Tecla)", g:"F", p:"Tercera Linea", w:101, a:1.90, f:2000, d:"2005", s:"UAR/Pumitas", o:"La Plata"},
+        {id:51, n:"Federico Balbin", g:"B", p:"Centro", w:83, a:1.78, f:2003, d:"2016", s:"-", o:"La Plata"},
+        {id:52, n:"Ivan Korenblit (Ivo)", g:"F", p:"Tercera Linea", w:96, a:1.74, f:1996, d:"211", s:"-", o:"La Plata"},
+        {id:53, n:"Jeronimo Castro", g:"F", p:"Primera Linea", w:105, a:1.82, f:2003, d:"2022", s:"URS", o:"Bahía Blanca"},
+        {id:54, n:"Vicente Salgado", g:"B", p:"Centro", w:90, a:1.78, f:2003, d:"2008", s:"-", o:"La Plata"},
+        {id:55, n:"Eliseo Sciatore", g:"B", p:"Centro", w:84, a:1.82, f:2003, d:"2009", s:"-", o:"La Plata"},
+        {id:56, n:"Ibarra Manuel (Ibarrin)", g:"F", p:"Primera Linea", w:87, a:1.70, f:2006, d:"2012", s:"", o:"La Plata"},
+        {id:57, n:"Risso Simbad (Sichi)", g:"B", p:"Medio Scrum", w:62, a:1.60, f:2005, d:"2011", s:"", o:"La Plata"},
+        {id:58, n:"Dalto Homero (Homer)", g:"F", p:"Primera Linea", w:90, a:1.76, f:2005, d:"2023", s:"", o:"Misiones"},
+        {id:59, n:"Lorenzo Mocoroa (Lolo)", g:"B", p:"Medio Scrum", w:76, a:1.70, f:2004, d:"2011", s:"", o:"La Plata"},
+        {id:60, n:"Tuculet Manuel (Tucs)", g:"B", p:"Full back", w:90, a:1.80, f:2001, d:"2007", s:"URBA", o:"La Plata"},
+        {id:61, n:"Gregorio Larré Oroño (Goyo)", g:"F", p:"Segunda Linea", w:90, a:1.84, f:2002, d:"2025", s:"", o:"Primera Linea"},
+        {id:62, n:"Salvador Moreyra (Chino)", g:"B", p:"Centro", w:80, a:1.74, f:2006, d:"2011", s:"", o:"La Plata"},
+        {id:63, n:"Gregorio Gutiérrez Vieyro (Goyo)", g:"B", p:"Apertura", w:75, a:1.77, f:2004, d:"2008", s:"ninguno", o:"La Plata"},
+        {id:64, n:"Manzano Juan (Pochi/Manzo)", g:"F", p:"Tercera Linea", w:90, a:1.80, f:2006, d:"2015", s:"Ninguno", o:"La Plata"},
+        {id:65, n:"Lovazzano Manuel (Lova)", g:"B", p:"Apertura", w:77, a:1.75, f:2003, d:"2012", s:"", o:"La Plata"},
+        {id:66, n:"Mendinueta Juan Martin (Ni)", g:"B", p:"Full back", w:78, a:1.79, f:1999, d:"2007", s:"", o:"La Plata"},
+        {id:67, n:"Vachetta Pedro (Colo)", g:"F", p:"Primera Linea", w:80, a:1.70, f:2004, d:"2009", s:"No", o:"La Plata"},
+        {id:68, n:"Flores Salvaneschi Agustin (Flowers)", g:"B", p:"Apertura", w:78, a:1.80, f:2006, d:"2025", s:"Uroba", o:"General Villegas"},
+        {id:69, n:"Ayllon Manuel (Oso)", g:"F", p:"Segunda Linea", w:94, a:1.91, f:2006, d:"2010", s:"", o:"La Plata"},
+        {id:70, n:"Luca Cortopasso (Corto)", g:"F", p:"Primera Linea", w:90, a:1.74, f:2002, d:"2021", s:"", o:"La Plata"},
+        {id:71, n:"Ruiz Lopez Juan Cruz (Rulo)", g:"B", p:"Medio Scrum", w:72, a:1.67, f:2001, d:"2008", s:"", o:"La Plata"},
+        {id:72, n:"López Fumarola Francisco (Pancho)", g:"B", p:"Full back", w:83, a:1.85, f:2003, d:"2020", s:"Trials URBA y Trial UAR", o:"Buenos Aires"},
+        {id:73, n:"Joaquín Barés (Hueso)", g:"B", p:"Apertura", w:81, a:1.80, f:2000, d:"2014", s:"", o:"La Plata"},
+        {id:74, n:"Vitale Santiago (Lechu)", g:"F", p:"Tercera Linea", w:90, a:1.78, f:2006, d:"2012", s:"", o:"La Plata"},
+        {id:75, n:"Benito Felipe (Morci)", g:"F", p:"Primera Linea", w:105, a:1.75, f:2004, d:"2010", s:"", o:"La Plata"},
+        {id:76, n:"Tomás González Giuliano (Boga)", g:"B", p:"Apertura", w:86, a:1.82, f:1997, d:"2002", s:"", o:"Buenos Aires"},
+        {id:77, n:"Roo Juan Ignacio (Juani/Roo)", g:"F", p:"Tercera Linea", w:93, a:1.75, f:1999, d:"211", s:"", o:"La Plata"},
+        {id:78, n:"Giorgio Valentino (Valo)", g:"F", p:"Tercera Linea", w:87, a:1.74, f:2003, d:"2022", s:"UROBA", o:"Olavarría"},
+        {id:79, n:"Pioli Federico (Fede)", g:"B", p:"Full back", w:83, a:1.80, f:2001, d:"2023", s:"", o:"Tandil"},
+        {id:80, n:"Willi Francisco (Willi)", g:"F", p:"Segunda Linea", w:97, a:1.85, f:2002, d:"2018", s:"", o:"La Plata"},
+        {id:81, n:"Pirrone Matias (Pirra)", g:"F", p:"Tercera Linea", w:95, a:1.74, f:2001, d:"2007", s:"", o:"La Plata"},
+        {id:82, n:"Lopez Martin Ricardo (Tincho)", g:"F", p:"Tercera Linea", w:101, a:1.79, f:2004, d:"2024", s:"UROBA", o:"Junín"},
+        {id:83, n:"Cotroneo Simón (Simo)", g:"B", p:"Centro", w:88, a:1.73, f:2005, d:"2022", s:"Ninguna", o:"Buenos Aires"},
+        {id:84, n:"Franco Pietra (Tarzo chico)", g:"B", p:"Full back", w:78, a:1.85, f:2003, d:"2018", s:"", o:"La Plata"},
+        {id:85, n:"Ignacio Giraud (Oveja)", g:"B", p:"Wing", w:75, a:1.73, f:2000, d:"2009", s:"URBA", o:"Quilmes"},
+        {id:86, n:"Alioto Roberto (Beta)", g:"F", p:"Tercera Linea", w:101, a:1.88, f:1980, d:"2019", s:"URS Mayores", o:"Bahía Blanca"},
+        {id:87, n:"Franco De Rito (Faf)", g:"B", p:"Medio Scrum", w:87, a:1.70, f:2000, d:"2005", s:"CHOIQUES 7s", o:"La Plata"},
+        {id:88, n:"De Cucco Simón Diego (Sisa)", g:"B", p:"Wing", w:80, a:1.80, f:2005, d:"2010", s:"", o:"La Plata"},
+        {id:89, n:"Arrua Filippo (Pipo)", g:"F", p:"Tercera Linea", w:117, a:1.85, f:1999, d:"2010", s:"Centros formación", o:"La Plata"},
+        {id:90, n:"Ignacio Lautaro (Laucha)", g:"B", p:"Centro", w:84, a:1.80, f:2006, d:"2025", s:"Mar del Plata", o:"Necochea"},
+        {id:91, n:"Risso Jonás (Jona)", g:"B", p:"Wing", w:80, a:1.70, f:1998, d:"2010", s:"", o:"Bariloche"},
+        {id:92, n:"Arigós Fermín (Carpincho)", g:"F", p:"Tercera Linea", w:99, a:1.78, f:2004, d:"2022", s:"Uer desarrollo", o:"Concordia"},
+        {id:93, n:"Tettamanti Lucas (Rayo)", g:"B", p:"Centro", w:88, a:1.75, f:1991, d:"2009", s:"", o:"La Plata"},
+        {id:94, n:"Ricardo Bradley (Richard)", g:"B", p:"Wing", w:84, a:1.78, f:2005, d:"2016", s:"", o:"La Plata"},
+        {id:95, n:"Mollo Bedini Valentino (Mollo)", g:"B", p:"Full back", w:76, a:1.63, f:2006, d:"2025", s:"", o:"9 de Julio"},
+        {id:96, n:"Hipólito Balbin (Polo)", g:"B", p:"Medio Scrum", w:72, a:1.70, f:2006, d:"2015", s:"Urba", o:"La Plata"},
+        {id:97, n:"Federico Buccigrossi (Fede bucci)", g:"B", p:"Wing", w:83, a:1.70, f:2005, d:"2013", s:"", o:"La Plata"},
+        {id:98, n:"Álvaro Osacar (Pepón)", g:"B", p:"Centro", w:94, a:1.85, f:2005, d:"2009", s:"", o:"La Plata"},
+        {id:99, n:"Buccigrossi Valentin (Bucci)", g:"F", p:"Tercera Linea", w:84, a:1.70, f:2002, d:"2011", s:"", o:"La Plata"},
+        {id:100, n:"Matias Caceres (Mafia)", g:"B", p:"Wing", w:71, a:1.73, f:1996, d:"1996", s:"", o:"La Plata"},
+        {id:101, n:"Splendido Genaro (Gena)", g:"F", p:"Segunda Linea", w:102, a:1.86, f:2006, d:"2019", s:"", o:"La Plata"},
+        {id:102, n:"Altamirano Fermín (Garga)", g:"B", p:"Wing", w:70, a:1.72, f:2005, d:"2010", s:"", o:"La Plata"},
+        {id:103, n:"Juan Santiago Rocca (Pancho)", g:"B", p:"Medio Scrum", w:66, a:1.68, f:1999, d:"2006", s:"No", o:"La Plata"},
+        {id:104, n:"Albina Bautista (Raba)", g:"B", p:"Wing", w:72, a:1.82, f:2006, d:"2017", s:"", o:"Buenos Aires"},
+        {id:105, n:"Ruoredda Benjamín Olaf (Olaf)", g:"F", p:"Tercera Linea", w:100, a:1.82, f:2004, d:"2022", s:"", o:"Trenque Lauquen"},
+        {id:106, n:"Tarling Cianflone Manuel (Bicho)", g:"B", p:"Centro", w:79, a:1.77, f:2006, d:"2012", s:"", o:"La Plata"},
+        {id:107, n:"Marquez Ripa Joaquin (El Pampa)", g:"F", p:"Tercera Linea", w:95, a:1.73, f:2000, d:"2012", s:"", o:"Santa Rosa"},
+        {id:108, n:"Magi Nicolás (Magic)", g:"F", p:"Tercera Linea", w:107, a:1.83, f:2003, d:"2021", s:"Urba M17", o:"La Plata"},
+        {id:109, n:"Grinfeld Alejo (Rale)", g:"F", p:"Segunda Linea", w:91, a:1.87, f:2006, d:"2013", s:"Ninguno", o:"La Plata"},
+        {id:110, n:"Sergio Nicolas Sampaoli (Sampa)", g:"F", p:"Tercera Linea", w:94, a:1.78, f:2003, d:"2016", s:"-", o:"La Plata"},
+        {id:111, n:"Bautista D'Alessandro (Bau)", g:"F", p:"Primera Linea", w:87, a:1.62, f:1999, d:"2011", s:"", o:"La Plata"},
+        {id:112, n:"Forte Patricio Martín (Pato)", g:"B", p:"Wing", w:73, a:1.68, f:2003, d:"2011", s:"", o:"La Plata"},
+        {id:113, n:"Gil Lautaro (Laucha)", g:"B", p:"Centro", w:87, a:1.82, f:2003, d:"2016", s:"", o:"La Plata"},
+        {id:114, n:"Spina Nicanor (Nica)", g:"B", p:"Full back", w:73, a:1.79, f:2006, d:"2014", s:"", o:"La Plata"},
+        {id:115, n:"Bellettini Mateo (Beleta)", g:"F", p:"Primera Linea", w:108, a:1.79, f:2002, d:"2009", s:"-", o:"La Plata"},
+        {id:116, n:"Fernández Rivello Joaquín (Negro)", g:"B", p:"Wing", w:86, a:1.83, f:2005, d:"2018", s:".", o:"Argentina"},
+        {id:117, n:"Polinessi Santiago (Poli)", g:"B", p:"Medio Scrum", w:64, a:1.68, f:2003, d:"2011", s:"", o:"La Plata"},
+        {id:118, n:"Martínez Zuviría Salvador (Salva)", g:"F", p:"Segunda Linea", w:100, a:1.91, f:1997, d:"2017", s:"UROBA", o:"Junín"},
+        {id:119, n:"Martin Artola (Tintin)", g:"F", p:"Primera Linea", w:115, a:1.77, f:2003, d:"2007", s:"", o:"La Plata"},
+        {id:120, n:"Dobe Agustín (Dobe)", g:"F", p:"Segunda Linea", w:110, a:1.80, f:1993, d:"2000", s:"", o:"La Plata"},
+        {id:121, n:"Alardi Tomas Guido (Tota)", g:"B", p:"Apertura", w:79, a:1.69, f:1987, d:"1987", s:"", o:"La Plata"},
+        {id:122, n:"Valenciano Falco Maximiliano (Maxi)", g:"F", p:"Primera Linea", w:91, a:1.76, f:2005, d:"2016", s:"", o:"La Plata"},
+        {id:123, n:"Brankevich Martín (Tincho)", g:"F", p:"Tercera Linea", w:90, a:1.80, f:1998, d:"2011", s:"", o:"La Plata"},
+        {id:124, n:"Fritze Owen (Gordo)", g:"F", p:"Primera Linea", w:140, a:1.78, f:2003, d:"2019", s:"Urba", o:"La Plata"},
+        {id:125, n:"Lares Pedro (Palito)", g:"B", p:"Full back", w:72, a:1.74, f:2005, d:"2018", s:"", o:"La Plata"},
+        {id:126, n:"Alayes Beltran (Alay)", g:"B", p:"Apertura", w:90, a:1.85, f:2006, d:"2009", s:"M18 La Plata", o:"La Plata"},
+        {id:127, n:"Angulo Salim Juan Francisco (Pancho)", g:"B", p:"Medio Scrum", w:74, a:1.70, f:2005, d:"2010", s:"", o:"La Plata"},
+        {id:128, n:"Alexis Dylan Leonard (Cache)", g:"F", p:"Tercera Linea", w:78, a:1.74, f:1998, d:"2012", s:"", o:"La Plata"},
+        {id:129, n:"Gilly Franco (Fran)", g:"B", p:"Centro", w:84, a:1.75, f:2004, d:"2009", s:"", o:"La Plata"},
+        {id:130, n:"Como Gaston (Huevo)", g:"F", p:"Tercera Linea", w:105, a:1.83, f:1994, d:"2018", s:"Mar del Plata", o:"La Plata"},
+        {id:131, n:"Ignacio Loredo (Chela)", g:"B", p:"Wing", w:60, a:1.73, f:2006, d:"2015", s:"", o:"La Plata"},
+        {id:132, n:"Aun Lamperti Soel", g:"B", p:"Centro", w:89, a:1.73, f:2001, d:"2024", s:"URAV", o:"Neuquén"},
+        {id:133, n:"Cassini Salvador Omar (Pocha)", g:"B", p:"Wing", w:80, a:1.74, f:2005, d:"2024", s:"", o:"La Plata"},
+        {id:134, n:"Pisano Gobbi Ramiro (Rama)", g:"F", p:"Segunda Linea", w:94, a:1.93, f:2004, d:"2025", s:"", o:"La Plata"},
+        {id:135, n:"Moreyra Facundo (Chino)", g:"B", p:"Medio Scrum", w:87, a:1.74, f:2003, d:"2006", s:"", o:"La Plata"},
+        {id:136, n:"Fava Lisandro (Licha)", g:"F", p:"Tercera Linea", w:89, a:1.75, f:2003, d:"2015", s:"", o:"La Plata"},
+        {id:137, n:"Bruno Pettigrosso (Petti)", g:"F", p:"Primera Linea", w:110, a:1.70, f:2004, d:"2010", s:"-", o:"La Plata"},
+        {id:138, n:"Paco Mendez (Pacha)", g:"F", p:"Tercera Linea", w:98, a:1.86, f:2006, d:"2014", s:"PLADAR UAR", o:"La Plata"},
+        {id:139, n:"Cristobal Vega (Cris)", g:"B", p:"Centro", w:76, a:1.67, f:2006, d:"2011", s:"-", o:"La Plata"},
+        {id:140, n:"Juan de la Portilla (Porti)", g:"F", p:"Segunda Linea", w:100, a:1.84, f:2006, d:"2018", s:"-", o:"La Plata"},
+        {id:141, n:"Ignacio Ibarra (Ibarron)", g:"F", p:"Primera Linea", w:92, a:1.76, f:2006, d:"2014", s:"-", o:"La Plata"},
+        {id:142, n:"Jorge Eliggi", g:"F", p:"Segunda Linea", w:90, a:1.88, f:2006, d:"2024", s:"-", o:"La Plata"},
+        {id:143, n:"Fernando Monclus(Mono)", g:"F", p:"Primera Linea", w:120, a:1.82, f:1992, d:"1995", s:"-", o:"La Plata"},
+        {id:144, n:"Moreyra Nahuel Ezequiel (Yogui )", g:"F", p:"Primera Linea", w:135, a:1.88, f:2000, d:"2021", s:"-", o:"La Plata"},
+        {id:145, n:"Fernández Pertierra Ulises  (Ulo )", g:"B", p:"Apertura", w:86, a:1.83, f:2001, d:"2001", s:"-", o:"La Plata"},
+        {id:146, n:"Juan Osacar   (Rete )", g:"B", p:"Apertura", w:80, a:1.77, f:1993, d:"1998", s:"-", o:"La Plata"},
+        {id:147, n:"Ogresta Santino (Ogro )", g:"F", p:"Segunda Linea", w:95, a:1.80, f:2004, d:"2015", s:"-", o:"La Plata"},
+        {id:148, n:"Costas Juan Ignacio (Negro )", g:"F", p:"Segunda Linea", w:107, a:1.87, f:1999, d:"2007", s:"-", o:"La Plata"},
+        {id:149, n:"Manuel castagnet (Oso )", g:"F", p:"Tercera Linea", w:101, a:1.86, f:1985, d:"2007", s:"Seleccionados de la plata", o:"La Plata"},
+        {id:150, n:"Raimundi Juan Antonio (Rai- toni - juana)", g:"F", p:"Primera Linea", w:105, a:1.65, f:2002, d:"2015", s:"", o:"La Plata"},
+        {id:151, n:"Vela Luis Manuel", g:"F", p:"Primera Linea", w:85, a:1.71, f:2002, d:"2024", s:"", o:"Pehuajo"},
+        {id:152, n:"Hotham Agustin (Gloria)", g:"B", p:"Centro", w:80, a:1.70, f:2006, d:"2026", s:"santa fe", o:"Santa Fe De La Vera Cruz"},
+        {id:153, n:"Mendy Facundo (Pote y para los viejitos pechi)", g:"B", p:"Medio Scrum", w:88, a:1.69, f:1995, d:"2001", s:"Urba m18, urba m21 x 2, uar m18 y m19", o:"La Plata"},
+        {id:154, n:"Julian Lopez Urtizberea (Gordo)", g:"F", p:"Primera Linea", w:106, a:1.69, f:2006, d:"2025", s:"", o:"Nueve De Julio, Provincia De Buenos Aires"},
+        {id:155, n:"Ciro Selalle Orona", g:"F", p:"Primera Linea", w:100, a:1.73, f:2006, d:"2022", s:"", o:"Azul"},
+        {id:156, n:"Juan Isasmendi (Dj)", g:"B", p:"Full back", w:88, a:1.80, f:2003, d:"2019", s:"", o:"La Plata"},
+        {id:157, n:"Bargioni Francisco (Fran , panchito, hormiga)", g:"F", p:"Segunda Linea", w:98, a:1.85, f:1987, d:"1996", s:"", o:"La Plata"},
+        {id:158, n:"Coscarelli Lucio (Cosca)", g:"B", p:"Centro", w:83, a:1.78, f:2006, d:"2013", s:"", o:"La Plata"},
+        {id:159, n:"Ballbé Manuel (Ballbe, negro)", g:"B", p:"Centro", w:81, a:1.78, f:2004, d:"2012", s:"", o:"La Plata"},
+        {id:160, n:"Guillen Juan Ignacio (Juani)", g:"B", p:"Full back", w:80, a:1.80, f:2000, d:"2004", s:"", o:"La Plata"},
+        {id:161, n:"Ron Juan Ignacio (Ronaldo)", g:"F", p:"Tercera Linea", w:90, a:1.74, f:1989, d:"2001", s:"", o:"La Plata"},
+        {id:162, n:"José Diloreto (Josi)", g:"F", p:"Primera Linea", w:99, a:1.81, f:1996, d:"2002", s:"", o:"La Plata"},
+        {id:163, n:"Romero Arriaga Mateo (Matere)", g:"B", p:"Wing", w:80, a:1.78, f:2004, d:"2008", s:"", o:"La Plata"},
+        {id:164, n:"Axat Matias (Axu)", g:"B", p:"Medio Scrum", w:78, a:1.84, f:2001, d:"2001", s:"", o:"La Plata"},
+        {id:165, n:"Bautista D'Alessandro (Bau)", g:"F", p:"Primera Linea", w:88, a:1.61, f:1999, d:"2011", s:"", o:"La Plata"},
+        {id:166, n:"Lima Simón (Shimy)", g:"F", p:"Segunda Linea", w:86, a:1.91, f:2004, d:"2021", s:"", o:"La Plata"},
+        {id:167, n:"Maximiliano Valenciano Falco (Polea)", g:"F", p:"Primera Linea", w:91, a:1.76, f:2005, d:"2016", s:"", o:"La Plata"},
+        {id:168, n:"Bustamante Lautaro (Laucha)", g:"B", p:"Apertura", w:90, a:1.76, f:1999, d:"2026", s:"Uroba", o:"Junín"},
+        {id:169, n:"Terzaghi Lautaro (Lauti)", g:"F", p:"Primera Linea", w:100, a:1.76, f:2001, d:"2024", s:"", o:"Bahía Blanca"},
+        {id:170, n:"Vitale Santiago (Lechu)", g:"F", p:"Tercera Linea", w:92, a:1.78, f:2006, d:"2012", s:"", o:"La Plata"},
+        {id:171, n:"Julian Persico (Rayo)", g:"B", p:"Centro", w:73, a:1.75, f:2003, d:"2026", s:"", o:"La Plata"},
+        {id:172, n:"Jair León Aldauc (Sirio jairo, enano)", g:"B", p:"Centro", w:77, a:1.70, f:2006, d:"2026", s:"Selección austral M17, choikes 7s", o:"Comodoro Rivadavia (Chubut)"},
+        {id:173, n:"Franco Augusto (Rulo)", g:"F", p:"Tercera Linea", w:78, a:1.65, f:2003, d:"2022", s:"", o:"La Plata"},
+        {id:174, n:"Sosa Marcos", g:"F", p:"Primera Linea", w:124, a:1.77, f:2000, d:"2026", s:"", o:"General Roca"},
+        {id:175, n:"Jonas Berti (Gordo, facha)", g:"F", p:"Segunda Linea", w:100, a:1.87, f:2006, d:"2026", s:"Uroba m16, uroba m17, seleccionado nacional m18", o:"Azul"},
+        {id:176, n:"Permuy Adolfo (Dol)", g:"F", p:"Segunda Linea", w:80, a:1.171, f:2006, d:"2016", s:"", o:"La Plata"},
+{id:177, n:"Cabano Augusto (Caba)", g:"F", p:"Segunda Linea", w:80, a:1.91, f:1999, d:"2009", s:"Pampas", o:"La Plata"},
+{id:178, n:"Berardi Ramiro (Rama)", g:"F", p:"Primera Linea", w:127, a:1.84, f:2004, d:"2011", s:"Pampas", o:"La Plata"}
+    ];
+
+const idsProfesionales = [177, 178 ,7, 10, 15, 25, 29, 31, 32, 37, 50, 89];
+
+function generarSunburst() {
+    document.getElementById("total-jugadores").innerText = plantel.length;
+
+    let ids = ["PLANTEL"];
+    let labels = ["PLANTEL"];
+    let parents = [""];
+    let values = [0]; 
+    let hovertexts = ["Plantel Superior Completo"];
+
+    // 1. DIMENSIONES MADRE
+    const dimensiones = [
+        { id: "DIM_PUESTOS", label: "PUESTOS / GRUPOS" },
+        { id: "DIM_FISICO", label: "PERFIL FÍSICO" },
+        { id: "DIM_ORIGEN", label: "GEOGRAFÍA / ORIGEN" },
+        { id: "DIM_SELECCIONADOS", label: "CON SELECCIONADOS" },
+        { id: "DIM_PROFESIONAL", label: "EXPERIENCIA PROFESIONAL" },
+{ id: "DIM_ETARIA", label: "PIRÁMIDE ETARIA" }
+    ];
+
+    dimensiones.forEach(d => {
+        ids.push(d.id);
+        labels.push(d.label);
+        parents.push("PLANTEL");
+        values.push(0);
+        hovertexts.push(`Dimensión: ${d.label}`);
+    });
+
+    // Subcategorías estructurales fijas del Perfil Físico
+    ids.push("SUB_PESOS"); labels.push("SEGMENTACIÓN POR PESO"); parents.push("DIM_FISICO"); values.push(0); hovertexts.push("Jugadores agrupados cada 10 kg");
+    ids.push("SUB_ALTURAS"); labels.push("SEGMENTACIÓN POR ALTURA"); parents.push("DIM_FISICO"); values.push(0); hovertexts.push("Jugadores agrupados cada 5 cm");
+
+    // Subcategoría intermedia para unificar las Uniones Provinciales y mantener el anillo principal limpio
+    ids.push("SUB_PROVINCIALES"); labels.push("REGIONALES / OTRAS UNIONES PROVINCIALES"); parents.push("DIM_SELECCIONADOS"); values.push(0); hovertexts.push("Otras uniones provinciales del interior del país");
+
+    let subCategoriasCreadas = new Set();
+
+    function registrarSubcategoria(id, label, parentId, desc) {
+        if (!subCategoriasCreadas.has(id)) {
+            ids.push(id);
+            labels.push(label);
+            parents.push(parentId);
+            values.push(0);
+            hovertexts.push(desc);
+            subCategoriasCreadas.add(id);
+        }
+    }
+
+    // 2. PROCESAMIENTO
+    plantel.forEach(j => {
+        const infoComunHover = `<br>Físico: ${j.w}kg / ${j.a}m<br>Camada: ${j.f}<br>Origen: ${j.o}<br>Club desde: ${j.d}`;
+
+        // --- RAMA 1: PUESTOS ---
+        let gId = j.g === "F" ? "G_FORWARDS" : "G_BACKS";
+        let gLabel = j.g === "F" ? "FORWARDS" : "BACKS";
+        registrarSubcategoria(gId, gLabel, "DIM_PUESTOS", `Grupo de ${gLabel}`);
+
+        let puestoId = `PST_${gId}_${j.p.replace(/\s+/g, '_')}`;
+        registrarSubcategoria(puestoId, j.p, gId, `Puesto: ${j.p}`);
+
+        ids.push(`J_PST_${j.id}`); labels.push(j.n); parents.push(puestoId); values.push(1);
+        hovertexts.push(`<b>${j.n}</b> (${j.p})${infoComunHover}`);
+
+        // --- RAMA 2: PERFIL FÍSICO ---
+        let catPeso, labelPeso;
+        if (j.w < 70) { catPeso = "W_70"; labelPeso = "Menos de 70 kg"; }
+        else if (j.w < 80) { catPeso = "W_70_79"; labelPeso = "De 70 a 79 kg"; }
+        else if (j.w < 90) { catPeso = "W_80_89"; labelPeso = "De 80 a 89 kg"; }
+        else if (j.w < 100) { catPeso = "W_90_99"; labelPeso = "De 90 a 99 kg"; }
+        else if (j.w < 110) { catPeso = "W_100_109"; labelPeso = "De 100 a 109 kg"; }
+        else if (j.w < 120) { catPeso = "W_110_119"; labelPeso = "De 110 a 119 kg"; }
+        else { catPeso = "W_120"; labelPeso = "120 kg o más"; }
+
+        registrarSubcategoria(catPeso, labelPeso, "SUB_PESOS", `Rango: ${labelPeso}`);
+        ids.push(`J_W_${catPeso}_${j.id}`); labels.push(j.n); parents.push(catPeso); values.push(1);
+        hovertexts.push(`<b>${j.n}</b><br>Peso exacto: ${j.w}kg${infoComunHover}`);
+
+        let catAltura, labelAltura;
+        if (j.a < 1.70) { catAltura = "A_170"; labelAltura = "Menos de 1.70 m"; }
+        else if (j.a < 1.75) { catAltura = "A_170_174"; labelAltura = "De 1.70 a 1.74 m"; }
+        else if (j.a < 1.80) { catAltura = "A_175_179"; labelAltura = "De 1.75 a 1.79 m"; }
+        else if (j.a < 1.85) { catAltura = "A_180_184"; labelAltura = "De 1.80 a 1.84 m"; }
+        else if (j.a < 1.90) { catAltura = "A_185_189"; labelAltura = "De 1.85 a 1.89 m"; }
+        else { catAltura = "A_190"; labelAltura = "1.90 m o más"; }
+
+        registrarSubcategoria(catAltura, labelAltura, "SUB_ALTURAS", `Rango: ${labelAltura}`);
+        ids.push(`J_A_${catAltura}_${j.id}`); labels.push(j.n); parents.push(catAltura); values.push(1);
+        hovertexts.push(`<b>${j.n}</b><br>Altura exacta: ${j.a}m${infoComunHover}`);
+
+        // --- RAMA 3: GEOGRAFÍA / ORIGEN (Modificaciones de Bahía Blanca y Fernández Rivello) ---
+        let locId = "LOC_INTERIOR"; let locLabel = "Interior Bs. As.";
+        let ciudadNorm = j.o.trim().toLowerCase();
+
+        // Corrección de excepción directa para Fernández Rivello (ID: 116)
+        if (j.id === 116) {
+            locId = "LOC_LP"; 
+            locLabel = "Locales (La Plata)";
+        } 
+        // Filtro normal para el resto
+        else if (ciudadNorm.includes("la plata")) { 
+            locId = "LOC_LP"; 
+            locLabel = "Locales (La Plata)"; 
+        }
+        else if (ciudadNorm.includes("buenos aires") || ciudadNorm.includes("caba") || ciudadNorm.includes("quilmes") || ciudadNorm.includes("palomar")) { 
+            locId = "LOC_METRO"; 
+            locLabel = "Gran Bs. As. / CABA"; 
+        }
+        // Corrección: "bahía blanca" ya no entra en Provincias, cae arriba en "Interior Bs. As." de forma automática
+        else if (ciudadNorm.includes("neuquén") || ciudadNorm.includes("misiones") || ciudadNorm.includes("concordia") || ciudadNorm.includes("trelew") || ciudadNorm.includes("santa rosa") || ciudadNorm.includes("bariloche")) { 
+            locId = "LOC_PROVINCIAS"; 
+            locLabel = "Otras Provincias"; 
+        }
+        else if (ciudadNorm.includes("italia") || ciudadNorm.includes("argentina")) { 
+            locId = "LOC_INTERNACIONAL"; 
+            locLabel = "Otros / Internacional"; 
+        }
+
+        registrarSubcategoria(locId, locLabel, "DIM_ORIGEN", `Región: ${locLabel}`);
+        ids.push(`J_O_${locId}_${j.id}`); labels.push(j.n); parents.push(locId); values.push(1);
+        hovertexts.push(`<b>${j.n}</b><br>Procedencia: ${j.o}${infoComunHover}`);
+
+        // --- RAMA 4: CON SELECCIONADOS ---
+        let sClean = j.s.trim().toLowerCase();
+        if (sClean !== "-" && sClean !== "" && sClean !== "no" && sClean !== "ninguno" && sClean !== "ninguna" && sClean !== ".") {
+            let finalParentId = ""; 
+
+            if (sClean.includes("pumas") || sClean.includes("pampas") || sClean.includes("pumitas") || sClean.includes("uar")) {
+                finalParentId = "SEL_NACIONAL"; 
+                registrarSubcategoria(finalParentId, "Nacionales (UAR / Pumas)", "DIM_SELECCIONADOS", "Nivel: Estructura e históricos UAR");
+            } else if (sClean.includes("urba")) {
+                if (sClean.includes("trial") || sClean.includes("trials")) {
+                    finalParentId = "SEL_DESARROLLO"; 
+                    registrarSubcategoria(finalParentId, "Desarrollo / Centros", "DIM_SELECCIONADOS", "Etapas de detección y academias regionales");
+                } else {
+                    finalParentId = "SEL_URBA"; 
+                    registrarSubcategoria(finalParentId, "Seleccionados URBA", "DIM_SELECCIONADOS", "Nivel: Seleccionados de Buenos Aires");
+                }
+            } 
+            else if (sClean.includes("uroba")) {
+                finalParentId = "PROV_UROBA";
+                registrarSubcategoria(finalParentId, "Unión del Oeste (UROBA)", "SUB_PROVINCIALES", "Detalle: Jugadores formados en UROBA");
+            } else if (sClean.includes("mdp") || sClean.includes("mar del plata")) {
+                finalParentId = "PROV_MDP";
+                registrarSubcategoria(finalParentId, "Unión de Mar del Plata", "SUB_PROVINCIALES", "Detalle: Jugadores con historial en MdP");
+            } else if (sClean.includes("urs")) {
+                finalParentId = "PROV_URS";
+                registrarSubcategoria(finalParentId, "Unión del Sur (URS)", "SUB_PROVINCIALES", "Detalle: Jugadores de Bahía Blanca y zona Sur");
+            } 
+            else {
+                finalParentId = "SEL_DESARROLLO";
+                registrarSubcategoria(finalParentId, "Desarrollo / Centros", "DIM_SELECCIONADOS", "Etapas de detección y academias regionales");
+            }
+
+            ids.push(`J_S_${finalParentId}_${j.id}`); labels.push(j.n); parents.push(finalParentId); values.push(1);
+            hovertexts.push(`<b>${j.n}</b><br>Historial declarado: ${j.s}${infoComunHover}`);
+        }
+
+        // --- RAMA 5: EXPERIENCIA PROFESIONAL ---
+if (idsProfesionales.includes(j.id)) {
+    let profSubId = "PROF_SEMIPRO";
+    let profSubLabel = "Contratos Semi Pro / Estructura Desarrollada";
+
+    // AGREGÁ AQUÍ EL 177 Y EL 178
+    if (j.id === 7 || j.id === 10 || j.id === 15 || j.id === 31 || j.id === 37 || j.id === 50 || j.id === 177 || j.id === 178) { 
+        profSubId = "PROF_INTERNACIONAL";
+        profSubLabel = "Contratos / Trayectoria Pro";
+    }
+    
+    registrarSubcategoria(profSubId, profSubLabel, "DIM_PROFESIONAL", `Nivel: ${profSubLabel}`);
+    ids.push(`J_PROF_${profSubId}_${j.id}`); 
+    labels.push(j.n); 
+    parents.push(profSubId); 
+    values.push(1);
+    hovertexts.push(`<b>${j.n}</b><br>Estructura Profesional${infoComunHover}`);
+}
+// --- RAMA 6: PIRÁMIDE ETARIA ---
+        let edad = 2026 - j.f; 
+        let catEdad, labelEdad;
+
+        if (edad < 20) { catEdad = "E_SUB20"; labelEdad = "Juveniles (Sub-20)"; }
+        else if (edad < 25) { catEdad = "E_20_24"; labelEdad = "Desarrollo (20-24)"; }
+        else if (edad < 30) { catEdad = "E_25_29"; labelEdad = "Consolidación (25-29)"; }
+        else { catEdad = "E_30PLUS"; labelEdad = "Veteranía (30+)"; }
+
+        registrarSubcategoria(catEdad, labelEdad, "DIM_ETARIA", `Rango: ${labelEdad}`);
+        ids.push(`J_ETARIA_${catEdad}_${j.id}`); 
+        labels.push(j.n); 
+        parents.push(catEdad); 
+        values.push(1);
+        hovertexts.push(`<b>${j.n}</b><br>Edad: ${edad} años${infoComunHover}`);
+    });
+
+    let data = [{
+        type: "sunburst",
+        ids: ids,
+        labels: labels,
+        parents: parents,
+        values: values,
+        hovertext: hovertexts,
+        hoverinfo: "text",
+        branchvalues: "remainder",
+        outsidetextfont: {size: 11, color: "#222"},
+        innertextfont: {size: 12, color: "#fff"},
+        marker: { line: {width: 0.5, color: "#fff"} }
+    }];
+
+    let layout = {
+        margin: {l: 5, r: 5, b: 5, t: 5},
+        sunburstcolorway: ["#1b5e20", "#01579b", "#e65100", "#d50000", "#311b92"],
+        extendsunburstcolors: true
+    };
+
+    Plotly.newPlot('chart-sunburst', data, layout, {responsive: true, displayModeBar: false});
+}
+
+window.onload = generarSunburst;
+</script>
+
+</body>
+</html>
